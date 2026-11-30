@@ -4,6 +4,9 @@ An interactive 3D brain for learning neuroanatomy, built with [three.js](https:/
 Explore 23 regions grouped by lobe, and 10 functional networks (language, addiction & reward, memory and more)
 whose pathways light up with animated signals. The interface is styled as a holographic starship console.
 
+**Live site: <https://zer0-red.github.io/yesbrainer/>**
+(works once GitHub Pages is switched on, see [Deploy to GitHub Pages](#deploy-to-github-pages))
+
 > **Screenshot placeholder:** save a capture of the app as `docs/screenshot.png` and replace this note with
 > `![Neuroanatomy Atlas](docs/screenshot.png)`.
 
@@ -20,7 +23,19 @@ whose pathways light up with animated signals. The interface is styled as a holo
 
 ## Run locally
 
-You need [Node.js](https://nodejs.org/) 20.19+ or 22.12+.
+You need [Git](https://git-scm.com/) and [Node.js](https://nodejs.org/) 20.19+ or 22.12+.
+
+Get the code:
+
+```bash
+git clone https://github.com/Zer0-red/yesbrainer.git
+```
+
+```bash
+cd yesbrainer
+```
+
+Install the dependencies:
 
 ```bash
 npm install
@@ -46,10 +61,22 @@ npm run preview
 
 ## Deploy to GitHub Pages
 
-`.github/workflows/deploy.yml` builds the site and publishes it to GitHub Pages on every push to `main`. You can
-also run it by hand from the **Actions** tab.
+The site is published at **<https://zer0-red.github.io/yesbrainer/>**.
 
-One-time setup: in the repository go to **Settings → Pages** and set **Source** to **GitHub Actions**.
+`.github/workflows/deploy.yml` builds the site and publishes it on every push to `main`. You can also run it by
+hand from the **Actions** tab.
+
+One-time setup:
+
+1. Make sure the repository has a `main` branch and that it is the default branch
+   (**Settings → General → Default branch**).
+2. Go to **Settings → Pages** and set **Source** to **GitHub Actions**.
+3. GitHub Pages on a private repository needs a paid plan (GitHub Pro or above). On a free account, make the
+   repository public instead (**Settings → General → Danger Zone → Change visibility**).
+
+After that, every push to `main` updates the live site within a minute or two. The **Actions** tab shows each
+deploy and its link.
+
 The build uses relative asset paths (`base: './'` in `vite.config.js`), so it works under
 `https://<user>.github.io/<repo>/` whatever the repository is called.
 
