@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Neuroanatomy Atlas</title>
+<meta name="description" content="Interactive 3D neuroanatomy atlas: explore brain regions and the functional networks that link them.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<div class="app">
+  <section class="stage" id="stage" aria-label="3D brain model">
+    <canvas id="gl"></canvas>
+    <div class="pins" id="pins"></div>
+    <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+    <div class="hud hud-top">
+      <div class="seg glass" role="group" aria-label="Viewpoint">
+        <button data-view="left" aria-pressed="true">Left</button>
+        <button data-view="right" aria-pressed="false">Right</button>
+        <button data-view="top" aria-pressed="false">Top</button>
+        <button data-view="front" aria-pressed="false">Front</button>
+        <button data-view="back" aria-pressed="false">Back</button>
+        <button data-view="medial" aria-pressed="false">Medial</button>
+      </div>
+      <div class="seg glass" role="group" aria-label="Display">
+        <button id="t-iso" class="iso" aria-pressed="false" disabled title="Pull the selected part out on its own (or double-click a part)">Isolate</button>
+        <button id="t-xray" aria-pressed="false" title="See through the cortex to deep structures">X-ray</button>
+        <button id="t-atlas" aria-pressed="true" title="Colour every region">Atlas</button>
+        <button id="t-rotate" aria-pressed="true" title="Slowly rotate">Spin</button>
+      </div>
+    </div>
+    <div class="center-msg">
+      <button class="exit" id="exit-iso" hidden>◂ Full brain</button>
+      <div class="status glass" id="status" hidden></div>
+    </div>
+    <div class="hud hud-foot">
+      <div class="readout glass" aria-live="off">
+        <div><b>TARGET</b><span class="v" id="ro-target">—</span></div>
+        <div><b>MODE</b><span class="v" id="ro-mode">Full brain</span></div>
+        <div><b>ORBIT</b><span class="v" id="ro-orbit">—</span></div>
+        <div class="hint">Drag to rotate · scroll to zoom · double-click a part to isolate it</div>
+      </div>
+      <div class="scalebar" aria-hidden="true"><i id="sb"></i><span>2 cm</span></div>
+    </div>
+    <div class="tip" id="tip" hidden></div>
+    <div class="loading" id="loading">Initialising specimen…</div>
+  </section>
+
+  <aside class="panel glass">
+    <div class="panel-head">
+      <div class="eyebrow live">Neural cartography console</div>
+      <h1>Neuroanatomy Atlas</h1>
+      <div class="funcs" id="funcs" role="group" aria-label="Explore by function"></div>
+    </div>
+    <div class="detail" id="detail" aria-live="polite"></div>
+    <div class="list-wrap">
+      <div class="search"><input id="q" type="search" placeholder="Search regions…" autocomplete="off" aria-label="Search regions"></div>
+      <div id="list"></div>
+    </div>
+  </aside>
+</div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
