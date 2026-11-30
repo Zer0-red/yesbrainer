@@ -37,6 +37,10 @@ export const MIN_DISTANCE = 2.6;
 export const MAX_DISTANCE = 11;
 
 export const controls = new OrbitControls(camera, canvas);
+// Newer OrbitControls leave an inline `cursor: auto` on the canvas (connect()
+// calls disconnect() first), which would override the crosshair hover cursor
+// in style.css. Clear it so the stylesheet decides again.
+canvas.style.cursor = "";
 controls.target.copy(TARGET);
 controls.enableDamping = true; controls.dampingFactor = 0.08;
 controls.enablePan = false; controls.minDistance = MIN_DISTANCE; controls.maxDistance = MAX_DISTANCE;
