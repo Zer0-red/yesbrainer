@@ -147,6 +147,18 @@ function buildChips() {
   });
 }
 
+/* Double-click on a list item. Its first click selects the region, which swaps the detail card above
+   the list for one of a different height, so the list shifts and the second click often lands on
+   another item, a group heading or a button in the new card. So remember the item a single click hit,
+   and treat the next click the browser counts as the second of the pair (detail 2) as a double-click on
+   that item, wherever it lands. Capture listeners in initUI() keep that click from reaching the element
+   now under the pointer. */
+let dblItem = null; // id of the list item the current click sequence started on
+function isolateRegion(id) {
+  if (!(state.sel && state.sel.kind === "region" && state.sel.id === id)) selectRegion(id);
+  if (!(state.iso && iso.ids.length === 1 && iso.ids[0] === id)) isolate([id], R[id].name);
+}
+
 function buildList() {
   const q = qEl.value.trim().toLowerCase();
   listEl.textContent = "";
@@ -161,8 +173,7 @@ function buildList() {
       const b = document.createElement("button"); b.className = "item"; b.dataset.id = id;
       b.title = "Click to select · double-click to isolate";
       b.innerHTML = `<span class="sw" style="background:${r.color};box-shadow:0 0 6px ${r.color}"></span><span class="nm">${esc(r.name)}${r.left ? " <span class='sub'>(L)</span>" : ""}</span><span class="sub">${esc(r.ba)}</span>`;
-      b.addEventListener("click", () => selectRegion(id));
-      b.addEventListener("dblclick", () => { isolate([id], r.name); });
+      b.addEventListener("click", e => { if (e.detail === 1) dblItem = id; selectRegion(id); });
       b.addEventListener("mouseenter", () => setHover(r.idx));
       b.addEventListener("mouseleave", () => setHover(-1));
       sec.appendChild(b);
@@ -312,6 +323,16 @@ export function updateHud(w, h) {
 export function initUI() {
   buildChips();
   qEl.addEventListener("input", buildList);
+
+  /* the rest of a double-click that started on a list item (see dblItem) */
+  document.addEventListener("mousedown", e => { if (dblItem && e.detail >= 2) e.preventDefault(); }, true); // no focus or text selection
+  document.addEventListener("click", e => {
+    if (e.detail < 2) { dblItem = null; return; } // a new click sequence; a list item's own listener re-arms it
+    if (!dblItem) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.detail === 2) isolateRegion(dblItem);
+  }, true);
+  document.addEventListener("dblclick", e => { if (dblItem) { e.preventDefault(); e.stopPropagation(); } }, true);
 
   controls.addEventListener("start", () => {
     cancelTween();
