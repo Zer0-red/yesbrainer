@@ -6,6 +6,11 @@ import { animatePulses } from "./pathways.js";
 import { initUI, startUI, doHover, updateHud } from "./ui.js";
 
 const stage = document.getElementById("stage");
+
+/* version label (values injected at build time by vite.config.js) */
+const buildEl = document.getElementById("build");
+buildEl.textContent = `v${__APP_VERSION__} · build ${__APP_COMMIT__} · ${__BUILD_DATE__}`;
+buildEl.title = "Version · commit this build was made from · build date";
 const loadingEl = document.getElementById("loading");
 
 /* =================================================================

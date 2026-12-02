@@ -80,10 +80,18 @@ deploy and its link.
 The build uses relative asset paths (`base: './'` in `vite.config.js`), so it works under
 `https://<user>.github.io/<repo>/` whatever the repository is called.
 
+## Versions
+
+The app shows its version, the commit it was built from and the build date under the title
+(for example `v1.1.0 · build 3f2a1c9 · 2026-12-02`), so you can tell which build you are looking at.
+The commit changes with every deploy; bump `version` in `package.json` for notable releases and note
+them in [CHANGELOG.md](CHANGELOG.md).
+
 ## Project structure
 
 ```
 index.html            page markup (HUD, panel, canvas)
+CHANGELOG.md          what changed in each version
 public/               copied as-is into the build (favicon, models/)
 src/
   main.js             entry: boot, resize and the render loop

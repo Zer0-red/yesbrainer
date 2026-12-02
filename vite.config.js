@@ -1,8 +1,24 @@
 import { defineConfig } from 'vite';
+import { readFileSync } from 'node:fs';
+import { execSync } from 'node:child_process';
+
+// Version label shown under the title: package.json version, the commit it was
+// built from (GitHub Actions provides GITHUB_SHA; locally ask git) and the date.
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+const commit = (() => {
+  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA.slice(0, 7);
+  try { return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); }
+  catch { return 'local'; }
+})();
 
 export default defineConfig({
   // Relative base so the build works on GitHub Pages under /<repo>/ and from any sub-path.
   base: './',
+  define: {
+    __APP_VERSION__: JSON.stringify(version),
+    __APP_COMMIT__: JSON.stringify(commit),
+    __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
+  },
   build: {
     outDir: 'dist',
     sourcemap: true,

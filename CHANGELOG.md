@@ -1,0 +1,19 @@
+# Changelog
+
+The version, build commit and build date are shown under the title in the app.
+Bump `version` in `package.json` when you release a change.
+
+## 1.1.0 — 2026-12-02
+
+- Much faster hover and selection: picking uses a BVH (three-mesh-bvh) and the
+  cortex is coloured from a 23-colour palette in the shader instead of
+  rewriting ~112k vertex colours on every hover.
+- Better-looking cortex: rounder gyri, deeper warm-toned folds, thin outlines
+  between regions in atlas mode (tuning in `LOOK` in `src/brain.js`).
+- Version label under the title.
+
+## 1.0.0 — 2026-11-30
+
+- Single-file app ported to Vite modules on three.js r187, with the colour
+  fixes needed to match the original r147 look.
+- GitHub Pages deployment.
