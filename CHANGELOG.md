@@ -1,6 +1,6 @@
 # Changelog
 
-The version, build commit and build date are shown under the title in the app.
+The version, build commit and build date are shown in the top-left corner of the 3D view.
 Bump `version` in `package.json` when you release a change.
 
 ## 1.1.0 — 2026-12-02
@@ -10,7 +10,7 @@ Bump `version` in `package.json` when you release a change.
   rewriting ~112k vertex colours on every hover.
 - Better-looking cortex: rounder gyri, deeper warm-toned folds, thin outlines
   between regions in atlas mode (tuning in `LOOK` in `src/brain.js`).
-- Version label under the title.
+- Version label in the top-left corner of the 3D view.
 
 ## 1.0.0 — 2026-11-30
 

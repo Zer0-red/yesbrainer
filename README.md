@@ -82,7 +82,7 @@ The build uses relative asset paths (`base: './'` in `vite.config.js`), so it wo
 
 ## Versions
 
-The app shows its version, the commit it was built from and the build date under the title
+The app shows its version, the commit it was built from and the build date in the top-left corner of the 3D view
 (for example `v1.1.0 · build 3f2a1c9 · 2026-12-02`), so you can tell which build you are looking at.
 The commit changes with every deploy; bump `version` in `package.json` for notable releases and note
 them in [CHANGELOG.md](CHANGELOG.md).
