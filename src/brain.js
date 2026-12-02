@@ -1,6 +1,14 @@
 import * as THREE from "three";
 import { REGIONS, R } from "./data/regions.js";
+import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from "three-mesh-bvh";
 import { scene, environment, rimMat } from "./scene.js";
+
+// Fast picking: every mesh with a bounds tree (built in addCortexSurface /
+// addRegionMesh / isolation) is raycast through a BVH instead of testing every
+// triangle. Meshes without one fall back to the normal raycast.
+THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
+THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
+THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
 /* =================================================================
    Brain model
@@ -10,8 +18,8 @@ import { scene, environment, rimMat } from "./scene.js";
      hemis         cortical surfaces, one per hemisphere:
                    { side, geo, reg, cav, n, mesh, rim }
                      side  +1 = left hemisphere (+x), -1 = right
-                     geo   indexed BufferGeometry with position, normal and a
-                           dynamic `color` attribute (rewritten by recolor())
+                     geo   indexed BufferGeometry with position and normal
+                           (addCortexSurface adds the aRegion / aShade attributes)
                      reg   Uint8Array, region idx (REGIONS[i].idx) per vertex
                      cav   Float32Array 0..1 per vertex, 0 = bottom of a sulcus
                            (darkens the folds)
@@ -163,27 +171,47 @@ function buildHemisphere(side) {
   geo.setAttribute("position", new THREE.BufferAttribute(out, 3));
   geo.setIndex(new THREE.BufferAttribute(index, 1));
   geo.computeVertexNormals();
-  const col = new THREE.BufferAttribute(new Float32Array(n * 3), 3); col.setUsage(THREE.DynamicDrawUsage);
-  geo.setAttribute("color", col);
   geo.computeBoundingSphere();
   return { side, geo, reg, cav, n };
 }
 
 /* Winding check: world x = side*(0.1 + lx*rx) = side*0.1 + dx*rx, monotone in dx for both sides, so no face flipping. */
 
+/* Cortex colours come from a 23-entry palette uniform (one colour per region)
+   indexed by each vertex's region, times its fold shading. recolor() only
+   rewrites these 23 colours, so hover and selection cost nothing per vertex. */
+export const cortexPalette = new Float32Array(REGIONS.length * 3).fill(1);
+
 export const cortexMat = new THREE.MeshPhysicalMaterial({
-  vertexColors: true, roughness: 0.58, metalness: 0, clearcoat: 0.22, clearcoatRoughness: 0.55,
+  roughness: 0.58, metalness: 0, clearcoat: 0.22, clearcoatRoughness: 0.55,
   sheen: 0.12, sheenRoughness: 0.7, sheenColor: new THREE.Color("#ffd6cc"), envMap: environment, envMapIntensity: 0.4
 });
+cortexMat.onBeforeCompile = shader => {
+  shader.uniforms.uPalette = { value: cortexPalette };
+  shader.vertexShader = shader.vertexShader
+    .replace("#include <common>", `#include <common>
+attribute float aRegion;
+attribute float aShade;
+uniform vec3 uPalette[${REGIONS.length}];
+varying vec3 vRegionColor;`)
+    .replace("#include <color_vertex>", `#include <color_vertex>
+	vRegionColor = uPalette[int(aRegion + 0.5)] * aShade;`);
+  shader.fragmentShader = shader.fragmentShader
+    .replace("#include <common>", `#include <common>
+varying vec3 vRegionColor;`)
+    .replace("#include <color_fragment>", `#include <color_fragment>
+	diffuseColor.rgb *= vRegionColor;`);
+};
 
 /* Register one cortical hemisphere (see the contract at the top of this file). */
 export function addCortexSurface(h) {
   const { geo } = h;
   h.n = h.n ?? geo.attributes.position.count;
-  if (!geo.getAttribute("color")) {
-    const col = new THREE.BufferAttribute(new Float32Array(h.n * 3), 3); col.setUsage(THREE.DynamicDrawUsage);
-    geo.setAttribute("color", col);
-  }
+  const region = new Float32Array(h.n), shade = new Float32Array(h.n);
+  for (let i = 0; i < h.n; i++) { region[i] = h.reg[i]; shade[i] = 0.4 + 0.6 * Math.pow(h.cav[i], 0.85); }
+  geo.setAttribute("aRegion", new THREE.BufferAttribute(region, 1));
+  geo.setAttribute("aShade", new THREE.BufferAttribute(shade, 1));
+  geo.computeBoundsTree();
   h.mesh = new THREE.Mesh(geo, cortexMat); h.mesh.renderOrder = 2; scene.add(h.mesh);
   h.rim = new THREE.Mesh(geo, rimMat([79, 143, 255], 0.6)); h.rim.renderOrder = 3; scene.add(h.rim);
   hemis.push(h);
@@ -202,6 +230,7 @@ function whiteColors(geo) {
 }
 /* Register a separate mesh for region `id` (see the contract at the top of this file). */
 export function addRegionMesh(id, geo) {
+  geo.computeBoundsTree();
   const r = R[id]; const m = new THREE.Mesh(geo, meshMat(r));
   m.userData.region = r.idx; scene.add(m);
   (regionMeshes[id] = regionMeshes[id] || []).push(m); pickables.push(m); return m;

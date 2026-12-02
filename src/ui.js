@@ -242,6 +242,7 @@ function renderDetail() {
    Picking and hover
    ================================================================= */
 const ray = new THREE.Raycaster(); const ndc = new THREE.Vector2();
+ray.firstHitOnly = true; // nearest hit per mesh is all pick() needs (BVH fast path)
 function pick(cx, cy) {
   const rect = canvas.getBoundingClientRect();
   ndc.set(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1);

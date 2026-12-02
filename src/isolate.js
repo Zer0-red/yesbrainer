@@ -66,7 +66,7 @@ function extractCortex(r) {
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
     g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-    g.setIndex(ind); geos.push(g);
+    g.setIndex(ind); g.computeBoundsTree(); geos.push(g);
   }
   return geos;
 }
