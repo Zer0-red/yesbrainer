@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { R } from "./data/regions.js";
 import { scene, camera, controls, TARGET, MIN_DISTANCE, MAX_DISTANCE, environment, rimMat } from "./scene.js";
-import { hemis, regionMeshes } from "./brain.js";
+import { hemis, regionMeshes, foldRGB } from "./brain.js";
 import { state, iso } from "./state.js";
 
 const V3 = THREE.Vector3;
@@ -56,7 +56,7 @@ function extractCortex(r) {
         if (k === undefined) {
           k = pos.length / 3; map.set(v, k);
           pos.push(P[3 * v], P[3 * v + 1], P[3 * v + 2]); nor.push(N[3 * v], N[3 * v + 1], N[3 * v + 2]);
-          const sh = 0.4 + 0.6 * Math.pow(h.cav[v], 0.85); col.push(sh, sh, sh);
+          col.push(...foldRGB(h.cav[v]));
         }
         ind.push(k);
       }

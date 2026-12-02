@@ -19,7 +19,7 @@ THREE.Mesh.prototype.raycast = acceleratedRaycast;
                    { side, geo, reg, cav, n, mesh, rim }
                      side  +1 = left hemisphere (+x), -1 = right
                      geo   indexed BufferGeometry with position and normal
-                           (addCortexSurface adds the aRegion / aShade attributes)
+                           (addCortexSurface adds aRegion / aFold / aEdge)
                      reg   Uint8Array, region idx (REGIONS[i].idx) per vertex
                      cav   Float32Array 0..1 per vertex, 0 = bottom of a sulcus
                            (darkens the folds)
@@ -38,6 +38,24 @@ export const hemis = [];
 export const regionMeshes = {}; // id -> [mesh, ...]
 export const pickables = [];
 export const anchors = {};
+
+/* =================================================================
+   Look of the cortex (all the visual tuning in one place)
+   ================================================================= */
+export const LOOK = {
+  gyrusWidth: 0.55,        // noise band that rises to a gyral crown; wider = rounder gyri (was 0.34, flat-topped)
+  sulcusDepth: 0.08,       // how far the sulci sink below the crowns (was 0.07)
+  foldShadeMin: 0.3,       // brightness at the bottom of a sulcus (was 0.4)
+  foldTint: [0.7, 0.42, 0.45], // warm, blood-red tone mixed into deep folds
+  border: 0.72,            // brightness of the thin outline between atlas regions (1 = no outline)
+};
+
+/* per-vertex colour multiplier from fold depth (cav: 0 = bottom of a sulcus, 1 = crown) */
+export function foldRGB(cav) {
+  const sh = LOOK.foldShadeMin + (1 - LOOK.foldShadeMin) * Math.pow(cav, 1.1);
+  const w = 1 - Math.pow(1 - cav, 2); // tint only the deeper part of each fold
+  return LOOK.foldTint.map(t => sh * (t + (1 - t) * w));
+}
 
 /* =================================================================
    Noise (3D simplex, Gustavson)
@@ -137,8 +155,8 @@ function buildHemisphere(side) {
     qx += w * wx; qy += w * wy; qz += w * wz;
     const nv = noise3(qx, qy, qz) + 0.12 * noise3(qx * 2.1 + 3.1, qy * 2.1, qz * 2.1);
     const an = Math.abs(nv);
-    let g = smooth(0.0, 0.34, an);
-    g = g * (2 - g);
+    let g = smooth(0.0, LOOK.gyrusWidth, an);
+    g = Math.sin(g * Math.PI / 2);                                     // rounded crown
 
     const ys = sylvianY(pz), zc = centralZ(py), dc = pz - zc;
     const above = smooth(-0.02, 0.07, py - ys);
@@ -148,7 +166,7 @@ function buildHemisphere(side) {
     const stg = gauss(py - (ys - 0.075), 0.06) * lat * (1 - smooth(0.0, 0.05, py - ys));
     g += (1 - g) * stg * 0.85;
 
-    let s = -0.07 * (1 - g);
+    let s = -LOOK.sulcusDepth * (1 - g);
     s -= 0.07 * gauss(dc, 0.022) * above;                              // central sulcus
     s -= 0.04 * gauss(dc - 0.175, 0.02) * above;                       // precentral sulcus
     s -= 0.04 * gauss(dc + 0.175, 0.02) * above;                       // postcentral sulcus
@@ -163,7 +181,7 @@ function buildHemisphere(side) {
     const fx = px + nx * s, fy = py + ny * s, fz = pz + nz * s;
     out[3 * i] = side * (0.1 + fx);
     out[3 * i + 1] = fy; out[3 * i + 2] = fz;
-    cav[i] = Math.min(1, Math.max(0, 1 + s / 0.085));
+    cav[i] = Math.min(1, Math.max(0, 1 + s / (LOOK.sulcusDepth + 0.015)));
     const jy = 0.035 * noise3(px * 6 + 40, py * 6, pz * 6), jz = 0.035 * noise3(px * 6, py * 6 + 40, pz * 6);
     reg[i] = R[classify(px, py + jy, pz + jz, lx, dy, side)].idx;
   }
@@ -178,24 +196,30 @@ function buildHemisphere(side) {
 /* Winding check: world x = side*(0.1 + lx*rx) = side*0.1 + dx*rx, monotone in dx for both sides, so no face flipping. */
 
 /* Cortex colours come from a 23-entry palette uniform (one colour per region)
-   indexed by each vertex's region, times its fold shading. recolor() only
-   rewrites these 23 colours, so hover and selection cost nothing per vertex. */
-export const cortexPalette = new Float32Array(REGIONS.length * 3).fill(1);
+   indexed by each vertex's region, times its fold colour, darkened along
+   region borders in atlas mode. recolor() only rewrites these uniforms, so
+   hover and selection cost nothing per vertex. */
+export const cortexUniforms = {
+  uPalette: { value: new Float32Array(REGIONS.length * 3).fill(1) },
+  uBorder: { value: LOOK.border },
+};
 
 export const cortexMat = new THREE.MeshPhysicalMaterial({
   roughness: 0.58, metalness: 0, clearcoat: 0.22, clearcoatRoughness: 0.55,
   sheen: 0.12, sheenRoughness: 0.7, sheenColor: new THREE.Color("#ffd6cc"), envMap: environment, envMapIntensity: 0.4
 });
 cortexMat.onBeforeCompile = shader => {
-  shader.uniforms.uPalette = { value: cortexPalette };
+  Object.assign(shader.uniforms, cortexUniforms);
   shader.vertexShader = shader.vertexShader
     .replace("#include <common>", `#include <common>
 attribute float aRegion;
-attribute float aShade;
+attribute vec3 aFold;
+attribute float aEdge;
 uniform vec3 uPalette[${REGIONS.length}];
+uniform float uBorder;
 varying vec3 vRegionColor;`)
     .replace("#include <color_vertex>", `#include <color_vertex>
-	vRegionColor = uPalette[int(aRegion + 0.5)] * aShade;`);
+	vRegionColor = uPalette[int(aRegion + 0.5)] * aFold * mix(1.0, uBorder, aEdge);`);
   shader.fragmentShader = shader.fragmentShader
     .replace("#include <common>", `#include <common>
 varying vec3 vRegionColor;`)
@@ -207,10 +231,16 @@ varying vec3 vRegionColor;`)
 export function addCortexSurface(h) {
   const { geo } = h;
   h.n = h.n ?? geo.attributes.position.count;
-  const region = new Float32Array(h.n), shade = new Float32Array(h.n);
-  for (let i = 0; i < h.n; i++) { region[i] = h.reg[i]; shade[i] = 0.4 + 0.6 * Math.pow(h.cav[i], 0.85); }
+  const region = new Float32Array(h.n), fold = new Float32Array(h.n * 3), edge = new Float32Array(h.n);
+  for (let i = 0; i < h.n; i++) { region[i] = h.reg[i]; fold.set(foldRGB(h.cav[i]), 3 * i); }
+  const idx = geo.index.array; // vertices on a triangle that spans two regions form the outline
+  for (let t = 0; t < idx.length; t += 3) {
+    const a = idx[t], b = idx[t + 1], c = idx[t + 2];
+    if (h.reg[a] !== h.reg[b] || h.reg[b] !== h.reg[c]) edge[a] = edge[b] = edge[c] = 1;
+  }
   geo.setAttribute("aRegion", new THREE.BufferAttribute(region, 1));
-  geo.setAttribute("aShade", new THREE.BufferAttribute(shade, 1));
+  geo.setAttribute("aFold", new THREE.BufferAttribute(fold, 3));
+  geo.setAttribute("aEdge", new THREE.BufferAttribute(edge, 1));
   geo.computeBoundsTree();
   h.mesh = new THREE.Mesh(geo, cortexMat); h.mesh.renderOrder = 2; scene.add(h.mesh);
   h.rim = new THREE.Mesh(geo, rimMat([79, 143, 255], 0.6)); h.rim.renderOrder = 3; scene.add(h.rim);

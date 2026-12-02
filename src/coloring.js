@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { REGIONS, R } from "./data/regions.js";
 import { state, iso, emphasis, needsXray } from "./state.js";
-import { hemis, regionMeshes, cortexMat, cortexPalette } from "./brain.js";
+import { hemis, regionMeshes, cortexMat, cortexUniforms, LOOK } from "./brain.js";
 import { pedestal } from "./scene.js";
 import { $, setPressed } from "./dom.js";
 
@@ -33,7 +33,8 @@ function isRightMesh(m) {
 export function recolor() {
   const xray = !state.iso && (state.xrayUser || needsXray());
   const pal = REGIONS.map((r, i) => regionColor(i, new THREE.Color()));
-  pal.forEach((c, i) => c.toArray(cortexPalette, 3 * i)); // the cortex shader reads these 23 colours
+  pal.forEach((c, i) => c.toArray(cortexUniforms.uPalette.value, 3 * i)); // the cortex shader reads these 23 colours
+  cortexUniforms.uBorder.value = state.atlas ? LOOK.border : 1;            // region outlines only in atlas mode
   for (const h of hemis) {
     h.mesh.visible = !state.iso && !(state.hideRight && h.side < 0);
     h.rim.visible = h.mesh.visible;
