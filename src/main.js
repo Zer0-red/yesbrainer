@@ -9,8 +9,8 @@ const stage = document.getElementById("stage");
 
 /* version label (values injected at build time by vite.config.js) */
 const buildEl = document.getElementById("build");
-buildEl.textContent = `v${__APP_VERSION__} · build ${__APP_COMMIT__} · ${__BUILD_DATE__}`;
-buildEl.title = "Version · commit this build was made from · build date";
+buildEl.textContent = `v${__APP_VERSION__} · ${__APP_BRANCH__} · build ${__APP_COMMIT__} · ${__BUILD_DATE__}`;
+buildEl.title = "Version · branch and commit this build was made from · build date";
 const loadingEl = document.getElementById("loading");
 
 /* =================================================================

@@ -22,7 +22,7 @@ function createRenderer() {
 }
 
 export const renderer = createRenderer();
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); // 1.5 instead of 2: ~44% fewer pixels on Retina screens
 renderer.outputColorSpace = THREE.SRGBColorSpace; // was `outputEncoding = sRGBEncoding`, deprecated in r152 and since removed
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.82;

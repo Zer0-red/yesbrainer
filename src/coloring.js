@@ -37,9 +37,11 @@ export function recolor() {
   cortexUniforms.uBorder.value = state.atlas ? LOOK.border : 1;            // region outlines only in atlas mode
   for (const h of hemis) {
     h.mesh.visible = !state.iso && !(state.hideRight && h.side < 0);
-    h.rim.visible = h.mesh.visible;
-    h.rim.material.uniforms.uI.value = xray ? 0.9 : 0.32;
+    h.mesh.renderOrder = xray ? 2 : -1;      // opaque: draw first so hidden deep parts are skipped
+    h.rim.visible = h.mesh.visible && xray;  // separate rim pass only in X-ray (see cortexUniforms)
+    h.rim.material.uniforms.uI.value = 0.9;
   }
+  cortexUniforms.uRimI.value = xray ? 0 : 0.32;
   pedestal.visible = !state.iso;
   // `transparent` changes the compiled shader, so only flag a rebuild when it flips
   if (cortexMat.transparent !== xray) { cortexMat.transparent = xray; cortexMat.needsUpdate = true; }

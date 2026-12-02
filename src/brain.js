@@ -202,6 +202,12 @@ function buildHemisphere(side) {
 export const cortexUniforms = {
   uPalette: { value: new Float32Array(REGIONS.length * 3).fill(1) },
   uBorder: { value: LOOK.border },
+  // Blue fresnel rim, added in the same pass when the cortex is opaque (it
+  // used to be a second full draw of each hemisphere). In X-ray mode this is
+  // 0 and the separate additive rim mesh draws it instead, since a rim added
+  // inside a 10%-opaque fragment would be faded with it.
+  uRimColor: { value: new THREE.Vector3(79 / 255, 143 / 255, 255 / 255) },
+  uRimI: { value: 0.32 },
 };
 
 export const cortexMat = new THREE.MeshPhysicalMaterial({
@@ -222,9 +228,14 @@ varying vec3 vRegionColor;`)
 	vRegionColor = uPalette[int(aRegion + 0.5)] * aFold * mix(1.0, uBorder, aEdge);`);
   shader.fragmentShader = shader.fragmentShader
     .replace("#include <common>", `#include <common>
-varying vec3 vRegionColor;`)
+varying vec3 vRegionColor;
+uniform vec3 uRimColor;
+uniform float uRimI;`)
     .replace("#include <color_fragment>", `#include <color_fragment>
-	diffuseColor.rgb *= vRegionColor;`);
+	diffuseColor.rgb *= vRegionColor;`)
+    .replace("#include <dithering_fragment>", `#include <dithering_fragment>
+	// same fresnel as rimMat(): added after tone mapping, like the old additive pass
+	gl_FragColor.rgb += uRimColor * pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 3.0) * uRimI;`);
 };
 
 /* Register one cortical hemisphere (see the contract at the top of this file). */
@@ -242,7 +253,9 @@ export function addCortexSurface(h) {
   geo.setAttribute("aFold", new THREE.BufferAttribute(fold, 3));
   geo.setAttribute("aEdge", new THREE.BufferAttribute(edge, 1));
   geo.computeBoundsTree();
-  h.mesh = new THREE.Mesh(geo, cortexMat); h.mesh.renderOrder = 2; scene.add(h.mesh);
+  // renderOrder is switched by recolor(): -1 when opaque so the cortex draws
+  // before the deep structures it hides (the GPU then skips shading them), 2 in X-ray
+  h.mesh = new THREE.Mesh(geo, cortexMat); h.mesh.renderOrder = -1; scene.add(h.mesh);
   h.rim = new THREE.Mesh(geo, rimMat([79, 143, 255], 0.6)); h.rim.renderOrder = 3; scene.add(h.rim);
   hemis.push(h);
   return h;

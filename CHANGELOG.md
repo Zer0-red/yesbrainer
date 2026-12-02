@@ -3,6 +3,16 @@
 The version, build commit and build date are shown in the top-left corner of the 3D view.
 Bump `version` in `package.json` when you release a change.
 
+## 1.2.0 — 2026-12-02
+
+- Smoother rotation:
+  - the cortex now draws before the deep structures it hides, so the GPU
+    skips shading them;
+  - the blue rim glow is part of the cortex shader instead of a second
+    draw of each hemisphere (X-ray mode still uses the separate pass);
+  - render density is capped at 1.5× on high-DPI screens (was 2×).
+- The version label also shows the branch the build came from.
+
 ## 1.1.0 — 2026-12-02
 
 - Much faster hover and selection: picking uses a BVH (three-mesh-bvh) and the
